@@ -14,7 +14,7 @@ class CaloriTrackApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF2E7D32), // Sağlıklı yaşam yeşili
+        colorSchemeSeed: const Color(0xFF2E7D32),
         scaffoldBackgroundColor: const Color(0xFFF6F8F7),
       ),
       home: const DashboardScreen(),
@@ -22,25 +22,88 @@ class CaloriTrackApp extends StatelessWidget {
   }
 }
 
-// --- VERİ MODELLERİ (Backend API ile eşleşecek yapı) ---
+// --- VERİ MODELLERİ ---
+class UserProfile {
+  int age;
+  String gender; // 'male' veya 'female'
+  double heightCm;
+  double weightKg;
+  double activityMultiplier; // 1.2 - 1.9
+  String goal; // 'lose', 'maintain', 'gain'
+
+  UserProfile({
+    this.age = 21,
+    this.gender = 'female',
+    this.heightCm = 165,
+    this.weightKg = 58,
+    this.activityMultiplier = 1.375,
+    this.goal = 'maintain',
+  });
+
+  double get bmi {
+    final heightM = heightCm / 100;
+    return weightKg / (heightM * heightM);
+  }
+
+  String get bmiCategory {
+    if (bmi < 18.5) return 'Zayıf';
+    if (bmi < 25) return 'Normal';
+    if (bmi < 30) return 'Fazla Kilolu';
+    return 'Obez';
+  }
+
+  double get bmr {
+    final base = (10 * weightKg) + (6.25 * heightCm) - (5 * age);
+    return gender == 'male' ? base + 5 : base - 161;
+  }
+
+  double get targetCalories {
+    final tdee = bmr * activityMultiplier;
+    if (goal == 'lose') return (tdee - 500).clamp(1200, 6000);
+    if (goal == 'gain') return tdee + 400;
+    return tdee;
+  }
+
+  double get targetProtein => (targetCalories * 0.25) / 4;
+  double get targetCarbs => (targetCalories * 0.50) / 4;
+  double get targetFat => (targetCalories * 0.25) / 9;
+}
+
 class FoodItem {
   final String name;
   final String imageUrl;
-  final double calories;
-  final double protein;
-  final double carbs;
-  final double fat;
+  final double caloriesPer100g;
+  final double proteinPer100g;
+  final double carbsPer100g;
+  final double fatPer100g;
   final int grams;
 
   FoodItem({
     required this.name,
     required this.imageUrl,
-    required this.calories,
-    required this.protein,
-    required this.carbs,
-    required this.fat,
+    required this.caloriesPer100g,
+    required this.proteinPer100g,
+    required this.carbsPer100g,
+    required this.fatPer100g,
     this.grams = 100,
   });
+
+  double get calories => (caloriesPer100g * grams) / 100;
+  double get protein => (proteinPer100g * grams) / 100;
+  double get carbs => (carbsPer100g * grams) / 100;
+  double get fat => (fatPer100g * grams) / 100;
+
+  FoodItem copyWithGrams(int newGrams) {
+    return FoodItem(
+      name: name,
+      imageUrl: imageUrl,
+      caloriesPer100g: caloriesPer100g,
+      proteinPer100g: proteinPer100g,
+      carbsPer100g: carbsPer100g,
+      fatPer100g: fatPer100g,
+      grams: newGrams,
+    );
+  }
 }
 
 // --- ANA EKRAN (DASHBOARD) ---
@@ -52,24 +115,18 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // Örnek kullanıcı hedefleri (Backend'deki Mifflin-St Jeor hesabından gelecek)
-  final double targetCalories = 2100;
-  final double targetProtein = 130;
-  final double targetCarbs = 240;
-  final double targetFat = 65;
-  final double userBmi = 22.4; // Normal Kilo
+  UserProfile profile = UserProfile();
 
-  // Öğün listeleri
   final Map<String, List<FoodItem>> meals = {
     'Kahvaltı': [
       FoodItem(
-        name: 'Haşlanmış Yumurta (2 Adet)',
+        name: 'Haşlanmış Yumurta',
         imageUrl:
             'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=200',
-        calories: 155,
-        protein: 12.6,
-        carbs: 1.1,
-        fat: 10.6,
+        caloriesPer100g: 155,
+        proteinPer100g: 12.6,
+        carbsPer100g: 1.1,
+        fatPer100g: 10.6,
         grams: 100,
       ),
     ],
@@ -77,29 +134,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     'Akşam Yemeği': [],
   };
 
-  // Günlük toplamları hesapla
-  double get totalCalories => meals.values
-      .expand((list) => list)
-      .fold(0, (sum, item) => sum + item.calories);
-
-  double get totalProtein => meals.values
-      .expand((list) => list)
-      .fold(0, (sum, item) => sum + item.protein);
-
-  double get totalCarbs => meals.values
-      .expand((list) => list)
-      .fold(0, (sum, item) => sum + item.carbs);
-
-  double get totalFat => meals.values
-      .expand((list) => list)
-      .fold(0, (sum, item) => sum + item.fat);
+  double get totalCalories =>
+      meals.values.expand((l) => l).fold(0, (s, i) => s + i.calories);
+  double get totalProtein =>
+      meals.values.expand((l) => l).fold(0, (s, i) => s + i.protein);
+  double get totalCarbs =>
+      meals.values.expand((l) => l).fold(0, (s, i) => s + i.carbs);
+  double get totalFat =>
+      meals.values.expand((l) => l).fold(0, (s, i) => s + i.fat);
 
   void _openFoodSearch(String mealType) async {
     final FoodItem? selectedFood = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => FoodSearchScreen(mealType: mealType),
-      ),
+      MaterialPageRoute(builder: (_) => FoodSearchScreen(mealType: mealType)),
     );
 
     if (selectedFood != null) {
@@ -109,13 +156,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  void _openProfileSetup() async {
+    final UserProfile? updatedProfile = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileSetupScreen(currentProfile: profile),
+      ),
+    );
+
+    if (updatedProfile != null) {
+      setState(() {
+        profile = updatedProfile;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    double remainingCalories = (targetCalories - totalCalories).clamp(
+    final remainingCalories = (profile.targetCalories - totalCalories).clamp(
       0,
-      targetCalories,
+      profile.targetCalories,
     );
-    double progress = (totalCalories / targetCalories).clamp(0.0, 1.0);
+    final progress = (totalCalories / profile.targetCalories).clamp(0.0, 1.0);
 
     return Scaffold(
       appBar: AppBar(
@@ -125,15 +187,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         actions: [
           Chip(
-            label: Text('VKİ: ${userBmi.toStringAsFixed(1)}'),
+            label: Text(
+              'VKİ: ${profile.bmi.toStringAsFixed(1)} (${profile.bmiCategory})',
+            ),
             backgroundColor: Colors.green.shade100,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           IconButton(
             icon: const Icon(Icons.person_outline),
-            onPressed: () {
-              // Profil & Hedef belirleme ekranına geçiş
-            },
+            tooltip: 'Profil ve Hedefler',
+            onPressed: _openProfileSetup,
           ),
         ],
       ),
@@ -142,7 +205,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. KALORİ VE MAKRO ÖZET KARTI
             Card(
               elevation: 0,
               color: Colors.white,
@@ -190,18 +252,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                           ],
                         ),
-                        _buildCalorieStat('Hedef', targetCalories.toInt()),
+                        _buildCalorieStat(
+                          'Hedef',
+                          profile.targetCalories.toInt(),
+                        ),
                       ],
                     ),
                     const Divider(height: 32),
-                    // Makro İlerleme Çubukları
                     Row(
                       children: [
                         Expanded(
                           child: _buildMacroBar(
                             'Protein',
                             totalProtein,
-                            targetProtein,
+                            profile.targetProtein,
                             Colors.blue,
                           ),
                         ),
@@ -210,7 +274,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: _buildMacroBar(
                             'Karbonhidrat',
                             totalCarbs,
-                            targetCarbs,
+                            profile.targetCarbs,
                             Colors.orange,
                           ),
                         ),
@@ -219,7 +283,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: _buildMacroBar(
                             'Yağ',
                             totalFat,
-                            targetFat,
+                            profile.targetFat,
                             Colors.purple,
                           ),
                         ),
@@ -230,8 +294,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(height: 20),
-
-            // 2. ÖĞÜN KARTLARI (Kahvaltı, Öğle, Akşam)
             ...meals.keys.map(
               (mealName) => _buildMealCard(mealName, meals[mealName]!),
             ),
@@ -284,7 +346,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildMealCard(String mealName, List<FoodItem> items) {
-    double mealCalories = items.fold(0, (sum, item) => sum + item.calories);
+    final mealCalories = items.fold(0.0, (sum, item) => sum + item.calories);
 
     return Card(
       elevation: 0,
@@ -338,9 +400,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const Icon(Icons.fastfood, size: 40),
                   ),
                 ),
-                title: Text(food.name, style: const TextStyle(fontSize: 14)),
+                title: Text(
+                  '${food.name} (${food.grams}g)',
+                  style: const TextStyle(fontSize: 14),
+                ),
                 subtitle: Text(
-                  'P: ${food.protein}g • K: ${food.carbs}g • Y: ${food.fat}g',
+                  'P: ${food.protein.toStringAsFixed(1)}g • K: ${food.carbs.toStringAsFixed(1)}g • Y: ${food.fat.toStringAsFixed(1)}g',
                   style: const TextStyle(fontSize: 12),
                 ),
                 trailing: Text(
@@ -356,51 +421,351 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-// --- BESİN ARAMA VE GÖRSEL ÖNİZLEME EKRANI ---
-class FoodSearchScreen extends StatelessWidget {
+// --- PROFİL VE KALORİ/VKİ HESAPLAMA EKRANI ---
+class ProfileSetupScreen extends StatefulWidget {
+  final UserProfile currentProfile;
+  const ProfileSetupScreen({super.key, required this.currentProfile});
+
+  @override
+  State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
+}
+
+class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
+  late TextEditingController _ageCtrl;
+  late TextEditingController _heightCtrl;
+  late TextEditingController _weightCtrl;
+  late String _gender;
+  late double _activity;
+  late String _goal;
+
+  @override
+  void initState() {
+    super.initState();
+    _ageCtrl = TextEditingController(
+      text: widget.currentProfile.age.toString(),
+    );
+    _heightCtrl = TextEditingController(
+      text: widget.currentProfile.heightCm.toStringAsFixed(0),
+    );
+    _weightCtrl = TextEditingController(
+      text: widget.currentProfile.weightKg.toStringAsFixed(1),
+    );
+    _gender = widget.currentProfile.gender;
+    _activity = widget.currentProfile.activityMultiplier;
+    _goal = widget.currentProfile.goal;
+  }
+
+  UserProfile get _previewProfile => UserProfile(
+    age: int.tryParse(_ageCtrl.text) ?? 21,
+    gender: _gender,
+    heightCm: double.tryParse(_heightCtrl.text) ?? 165,
+    weightKg: double.tryParse(_weightCtrl.text) ?? 58,
+    activityMultiplier: _activity,
+    goal: _goal,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = _previewProfile;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profil & Hedef Hesapla')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              color: Colors.green.shade700,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    Column(
+                      children: [
+                        const Text(
+                          'VKİ (BMI)',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        Text(
+                          '${preview.bmi.toStringAsFixed(1)} (${preview.bmiCategory})',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      children: [
+                        const Text(
+                          'Günlük Hedef',
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                        Text(
+                          '${preview.targetCalories.toInt()} kcal',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(
+                  value: 'female',
+                  label: Text('Kadın'),
+                  icon: Icon(Icons.female),
+                ),
+                ButtonSegment(
+                  value: 'male',
+                  label: Text('Erkek'),
+                  icon: Icon(Icons.male),
+                ),
+              ],
+              selected: {_gender},
+              onSelectionChanged: (val) => setState(() => _gender = val.first),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _ageCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Yaş',
+                      border: OutlineInputBorder(),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _heightCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Boy (cm)',
+                      border: OutlineInputBorder(),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _weightCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Kilo (kg)',
+                      border: OutlineInputBorder(),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<double>(
+              initialValue: _activity,
+              decoration: const InputDecoration(
+                labelText: 'Aktivite Düzeyi',
+                border: OutlineInputBorder(),
+                filled: true,
+                fillColor: Colors.white,
+              ),
+              items: const [
+                DropdownMenuItem(
+                  value: 1.2,
+                  child: Text('Hareketsiz (Masa başı)'),
+                ),
+                DropdownMenuItem(
+                  value: 1.375,
+                  child: Text('Hafif Aktif (Haftada 1-3 gün spor)'),
+                ),
+                DropdownMenuItem(
+                  value: 1.55,
+                  child: Text('Orta Aktif (Haftada 3-5 gün spor)'),
+                ),
+                DropdownMenuItem(
+                  value: 1.725,
+                  child: Text('Çok Aktif (Haftada 6-7 gün spor)'),
+                ),
+              ],
+              onChanged: (val) => setState(() => _activity = val!),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Hedefiniz Nedir?',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'lose', label: Text('Kilo Ver')),
+                ButtonSegment(value: 'maintain', label: Text('Koru')),
+                ButtonSegment(value: 'gain', label: Text('Kilo Al')),
+              ],
+              selected: {_goal},
+              onSelectionChanged: (val) => setState(() => _goal = val.first),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(context, _previewProfile),
+              icon: const Icon(Icons.check),
+              label: const Text('Hedefleri Kaydet ve Uygula'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// --- BESİN ARAMA VE GRAMAJ SEÇME EKRANI ---
+class FoodSearchScreen extends StatefulWidget {
   final String mealType;
   const FoodSearchScreen({super.key, required this.mealType});
 
   @override
+  State<FoodSearchScreen> createState() => _FoodSearchScreenState();
+}
+
+class _FoodSearchScreenState extends State<FoodSearchScreen> {
+  String _query = '';
+
+  final List<FoodItem> allFoods = [
+    FoodItem(
+      name: 'Izgara Tavuk Göğsü',
+      imageUrl:
+          'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=200',
+      caloriesPer100g: 165,
+      proteinPer100g: 31.0,
+      carbsPer100g: 0.0,
+      fatPer100g: 3.6,
+    ),
+    FoodItem(
+      name: 'Yulaf Ezmesi',
+      imageUrl:
+          'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=200',
+      caloriesPer100g: 389,
+      proteinPer100g: 16.9,
+      carbsPer100g: 66.3,
+      fatPer100g: 6.9,
+    ),
+    FoodItem(
+      name: 'Mercimek Çorbası',
+      imageUrl:
+          'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=200',
+      caloriesPer100g: 72,
+      proteinPer100g: 3.6,
+      carbsPer100g: 10.4,
+      fatPer100g: 1.8,
+    ),
+    FoodItem(
+      name: 'Pirinç Pilavı',
+      imageUrl:
+          'https://images.unsplash.com/photo-1516684732162-798a0062be99?w=200',
+      caloriesPer100g: 130,
+      proteinPer100g: 2.7,
+      carbsPer100g: 28.0,
+      fatPer100g: 0.3,
+    ),
+  ];
+
+  void _showGramPicker(FoodItem food) {
+    int selectedGrams = 100;
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final preview = food.copyWithGrams(selectedGrams);
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  food.name,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '$selectedGrams gram = ${preview.calories.toInt()} kcal',
+                  style: const TextStyle(fontSize: 16, color: Colors.green),
+                ),
+                Text(
+                  'Protein: ${preview.protein.toStringAsFixed(1)}g • Karb: ${preview.carbs.toStringAsFixed(1)}g • Yağ: ${preview.fat.toStringAsFixed(1)}g',
+                ),
+                Slider(
+                  value: selectedGrams.toDouble(),
+                  min: 25,
+                  max: 500,
+                  divisions: 19,
+                  label: '$selectedGrams g',
+                  onChanged: (val) =>
+                      setModalState(() => selectedGrams = val.toInt()),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      Navigator.pop(context, preview);
+                    },
+                    child: Text('${widget.mealType} Öğününe Ekle'),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // İleride Backend'deki gerçek USDA / FatSecret API'den dolacak örnek liste
-    final List<FoodItem> sampleFoods = [
-      FoodItem(
-        name: 'Izgara Tavuk Göğsü (100g)',
-        imageUrl:
-            'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=200',
-        calories: 165,
-        protein: 31.0,
-        carbs: 0.0,
-        fat: 3.6,
-      ),
-      FoodItem(
-        name: 'Yulaf Ezmesi (100g)',
-        imageUrl:
-            'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=200',
-        calories: 389,
-        protein: 16.9,
-        carbs: 66.3,
-        fat: 6.9,
-      ),
-      FoodItem(
-        name: 'Zeytinyağlı Mercimek Çorbası (1 Kase)',
-        imageUrl:
-            'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=200',
-        calories: 180,
-        protein: 9.0,
-        carbs: 26.0,
-        fat: 4.5,
-      ),
-    ];
+    final filtered = allFoods
+        .where((f) => f.name.toLowerCase().contains(_query.toLowerCase()))
+        .toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text('$mealType - Besin Ekle')),
+      appBar: AppBar(title: Text('${widget.mealType} - Besin Ekle')),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: TextField(
+              onChanged: (val) => setState(() => _query = val),
               decoration: InputDecoration(
                 hintText: 'Yemek veya besin ara (örn: Tavuk, Yulaf)...',
                 prefixIcon: const Icon(Icons.search),
@@ -415,9 +780,9 @@ class FoodSearchScreen extends StatelessWidget {
           ),
           Expanded(
             child: ListView.builder(
-              itemCount: sampleFoods.length,
+              itemCount: filtered.length,
               itemBuilder: (context, index) {
-                final food = sampleFoods[index];
+                final food = filtered[index];
                 return Card(
                   margin: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -436,14 +801,14 @@ class FoodSearchScreen extends StatelessWidget {
                       ),
                     ),
                     title: Text(
-                      food.name,
+                      '${food.name} (100g)',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      '${food.calories.toInt()} kcal | P:${food.protein}g K:${food.carbs}g Y:${food.fat}g',
+                      '${food.caloriesPer100g.toInt()} kcal | P:${food.proteinPer100g}g K:${food.carbsPer100g}g Y:${food.fatPer100g}g',
                     ),
                     trailing: const Icon(Icons.add_circle, color: Colors.green),
-                    onTap: () => Navigator.pop(context, food),
+                    onTap: () => _showGramPicker(food),
                   ),
                 );
               },
