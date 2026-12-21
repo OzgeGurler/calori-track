@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from .auth import get_current_admin
+from .auth import get_current_admin, hash_password
 from .database import get_db
 from .models import Food, MealLog, User
-from .schemas import FoodOut, FoodUpdate, UserOut, UserRoleUpdate
+from .schemas import AdminUserCreate, FoodCreate, FoodOut, FoodUpdate, UserOut, UserRoleUpdate
 
 router = APIRouter(
     prefix="/admin",
@@ -127,3 +127,71 @@ def delete_food(food_id: int, db: Session = Depends(get_db)):
     db.delete(food)
     db.commit()
     return {"deleted": True, "food_id": food_id}
+
+
+# 8. ADMİN YENİ KULLANICI EKLE
+@router.post("/users", response_model=UserOut, status_code=201)
+def create_user_by_admin(
+    payload: AdminUserCreate,
+    db: Session = Depends(get_db),
+):
+    existing = db.query(User).filter(User.email == payload.email.lower()).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="Bu e-posta adresi zaten kayıtlı")
+
+    user = User(
+        full_name=payload.full_name.strip(),
+        email=payload.email.lower(),
+        password_hash=hash_password(payload.password),
+        role=payload.role,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+# 9. ADMİN KULLANICI SİL
+@router.delete("/users/{user_id}")
+def delete_user_by_admin(
+    user_id: int,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    if user_id == current_admin.id:
+        raise HTTPException(status_code=400, detail="Kendi yönetici hesabınızı silemezsiniz")
+
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı")
+
+    db.delete(user)
+    db.commit()
+    return {"deleted": True, "user_id": user_id}
+
+
+# 10. ADMİN YENİ BESİN EKLE (DOĞRUDAN ONAYLI)
+@router.post("/foods", response_model=FoodOut, status_code=201)
+def create_food_by_admin(
+    payload: FoodCreate,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    food = Food(
+        name=payload.name.strip(),
+        brand=payload.brand.strip() if payload.brand else None,
+        image_url=payload.image_url.strip() if payload.image_url else None,
+        serving_grams=payload.serving_grams,
+        serving_label=payload.serving_label.strip() if payload.serving_label else "100g",
+        calories=payload.calories,
+        protein=payload.protein,
+        carbs=payload.carbs,
+        fat=payload.fat,
+        source=payload.source if payload.source != "user_custom" else "local",
+        is_verified=True,
+        created_by_user_id=current_admin.id,
+    )
+    db.add(food)
+    db.commit()
+    db.refresh(food)
+    return food

@@ -14,7 +14,13 @@ class UserOut(BaseModel):
     full_name: str
     email: str
     role: str
-    bmi: Optional[float]
+    gender: Optional[str] = None
+    age: Optional[int] = None
+    height_cm: Optional[float] = None
+    weight_kg: Optional[float] = None
+    activity_level: Optional[str] = "moderate"
+    goal_type: Optional[str] = "maintain"
+    bmi: Optional[float] = None
     target_calories: float
     target_protein: float
     target_carbs: float
@@ -88,3 +94,10 @@ class FoodUpdate(BaseModel):
 
 class UserRoleUpdate(BaseModel):
     role: Literal["user", "admin"]
+
+
+class AdminUserCreate(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(..., min_length=6, max_length=72)
+    role: Literal["user", "admin"] = "user"
