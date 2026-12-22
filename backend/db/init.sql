@@ -107,4 +107,14 @@ INSERT INTO foods (name, image_url, serving_grams, serving_label, calories, prot
     ('Haşlanmış Yumurta (2 Adet)', 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=200', 100, '2 Adet', 155, 12.6, 1.1, 10.6, 'local', TRUE),
     ('Izgara Tavuk Göğsü (100g)', 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=200', 100, '100g', 165, 31.0, 0.0, 3.6, 'local', TRUE),
     ('Yulaf Ezmesi (100g)', 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=200', 100, '100g', 389, 16.9, 66.3, 6.9, 'local', TRUE),
-    ('Zeytinyağlı Mercimek Çorbası (1 Kase)', 'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=200', 250, '1 Kase', 180, 9.0, 26.0, 4.5, 'local', TRUE);
+    ('Zeytinyağlı Mercimek Çorbası (1 Kase)', 'https://images.unsplash.com/photo-1547592166-23ac45744acd?w=200', 250, '1 Kase', 180, 9.0, 26.0, 4.5, 'local', TRUE),
+    ('Pirinç Pilavı (1 Porsiyon)', 'https://images.unsplash.com/photo-1516684732162-798a0062be99?w=200', 150, '1 Porsiyon', 195, 4.1, 42.0, 0.5, 'local', TRUE),
+('Menemen (1 Porsiyon)', 'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=200', 200, '1 Porsiyon', 210, 11.2, 8.4, 14.8, 'local', TRUE),
+('Izgara Köfte (4 Adet)', 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=200', 120, '4 Adet', 260, 21.0, 6.0, 17.0, 'local', TRUE),
+('Tam Buğday Ekmeği (2 Dilim)', 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=200', 60, '2 Dilim', 150, 5.4, 28.2, 1.8, 'local', TRUE),
+('Süzme Yoğurt (1 Kase)', 'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=200', 150, '1 Kase', 145, 9.0, 5.5, 9.5, 'local', TRUE),
+('Muz (1 Orta Boy)', 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=200', 120, '1 Adet', 105, 1.3, 27.0, 0.4, 'local', TRUE),
+('Avokado (Yarım)', 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=200', 100, 'Yarım', 160, 2.0, 8.5, 14.7, 'local', TRUE),
+('Somon Izgara (150g)', 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=200', 150, '150g', 312, 30.0, 0.0, 20.5, 'local', TRUE),
+('Çiğ Badem (1 Avuç)', 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=200', 30, '1 Avuç', 173, 6.4, 6.5, 15.0, 'local', TRUE),
+('Yeşil Salata (1 Kase)', 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=200', 150, '1 Kase', 45, 2.0, 7.5, 0.6, 'local', TRUE);;
