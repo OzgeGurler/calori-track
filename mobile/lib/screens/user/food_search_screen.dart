@@ -4,6 +4,7 @@ import '../../models/food_model.dart';
 import '../../models/meal_log_model.dart';
 import '../../navigation/app_routes.dart';
 import '../../services/api_exception.dart';
+import '../../services/notification_service.dart';
 import '../../state/auth_controller.dart';
 
 class FoodSearchScreen extends StatefulWidget {
@@ -380,6 +381,11 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                   mealType: selectedMealType,
                                   consumedGrams: grams,
                                   logDate: widget.logDate,
+                                );
+                                NotificationService.instance.notifyMealAdded(
+                                  foodName: food.name,
+                                  mealType: selectedMealType,
+                                  calories: calcCalories,
                                 );
                                 if (sheetContext.mounted) {
                                   Navigator.pop(sheetContext, true);

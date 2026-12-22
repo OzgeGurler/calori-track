@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../navigation/app_routes.dart';
 import '../../state/auth_controller.dart';
+import '../../widgets/change_password_dialog.dart';
 
 class AdminAccountScreen extends StatelessWidget {
   final AuthController authController;
@@ -70,6 +71,22 @@ class AdminAccountScreen extends StatelessWidget {
                 leading: const Icon(Icons.dns_outlined),
                 title: const Text('Bağlı Backend API'),
                 subtitle: Text(authController.baseUrl),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.lock_reset_outlined,
+                  color: Colors.deepOrange,
+                ),
+                title: const Text('Yönetici Şifremi Değiştir'),
+                subtitle: const Text(
+                  'Mevcut yönetici şifrenizi güncelleyin',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showChangePasswordDialog(
+                  context,
+                  authController: authController,
+                ),
               ),
               const Divider(height: 1),
               ListTile(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/user/food_search_screen.dart';
+import '../screens/user/notification_settings_screen.dart';
 import '../state/auth_controller.dart';
 import 'admin_shell.dart';
 import 'app_routes.dart';
@@ -62,6 +63,12 @@ class AppRouter {
             authController: authController,
             initialMealType: mealType,
           );
+
+        case AppRoutes.notifications:
+          if (!authController.isAuthenticated) {
+            return LoginScreen(authController: authController);
+          }
+          return const NotificationSettingsScreen();
 
         default:
           return _AuthGate(authController: authController);

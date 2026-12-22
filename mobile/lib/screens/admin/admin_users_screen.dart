@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/user_model.dart';
 import '../../navigation/app_routes.dart';
@@ -25,6 +26,8 @@ class AdminUsersScreenState extends State<AdminUsersScreen> {
   bool _loading = true;
   String? _error;
   List<UserModel> _users = const [];
+  final Set<int> _revealedHashUserIds = {};
+  final Map<int, String> _sessionAssignedPasswords = {};
 
   @override
   void initState() {
@@ -326,6 +329,156 @@ class AdminUsersScreenState extends State<AdminUsersScreen> {
     }
   }
 
+  Future<void> _openResetPasswordDialog(UserModel targetUser) async {
+    final newPassCtrl = TextEditingController();
+    final confirmPassCtrl = TextEditingController();
+    bool obscure = false;
+    bool saving = false;
+    String? dialogError;
+
+    final assignedPassword = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Kullanıcı Şifresini Güncelle'),
+              content: SizedBox(
+                width: 400,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${targetUser.fullName} (${targetUser.email})',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.grey.shade700,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: newPassCtrl,
+                      obscureText: obscure,
+                      decoration: InputDecoration(
+                        labelText: 'Yeni Şifre (en az 6 karakter)',
+                        prefixIcon: const Icon(Icons.vpn_key_outlined),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            obscure
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                          onPressed: () =>
+                              setDialogState(() => obscure = !obscure),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: confirmPassCtrl,
+                      obscureText: obscure,
+                      decoration: const InputDecoration(
+                        labelText: 'Yeni Şifre (Tekrar)',
+                        prefixIcon: Icon(Icons.check_circle_outline),
+                      ),
+                    ),
+                    if (dialogError != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        dialogError!,
+                        style: TextStyle(
+                          color: Colors.red.shade700,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                  child: const Text('İptal'),
+                ),
+                FilledButton(
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final pass = newPassCtrl.text;
+                          if (pass.length < 6) {
+                            setDialogState(
+                              () => dialogError =
+                                  'Şifre en az 6 karakter olmalıdır.',
+                            );
+                            return;
+                          }
+                          if (pass != confirmPassCtrl.text) {
+                            setDialogState(
+                              () => dialogError = 'Şifreler eşleşmiyor.',
+                            );
+                            return;
+                          }
+
+                          setDialogState(() {
+                            saving = true;
+                            dialogError = null;
+                          });
+
+                          try {
+                            await widget.authController.api
+                                .resetUserPasswordByAdmin(
+                              userId: targetUser.id,
+                              newPassword: pass,
+                            );
+                            if (dialogContext.mounted) {
+                              Navigator.pop(dialogContext, pass);
+                            }
+                          } on ApiException catch (e) {
+                            setDialogState(() {
+                              dialogError = e.message;
+                              saving = false;
+                            });
+                          }
+                        },
+                  child: saving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Şifreyi Ata'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    newPassCtrl.dispose();
+    confirmPassCtrl.dispose();
+
+    if (assignedPassword != null && mounted) {
+      setState(() {
+        _sessionAssignedPasswords[targetUser.id] = assignedPassword;
+        _revealedHashUserIds.add(targetUser.id);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${targetUser.email} için yeni şifre atandı: $assignedPassword',
+          ),
+        ),
+      );
+      await loadUsers();
+    }
+  }
+
   List<UserModel> get _filteredUsers {
     final query = _searchController.text.trim().toLowerCase();
     return _users.where((user) {
@@ -513,6 +666,129 @@ class AdminUsersScreenState extends State<AdminUsersScreen> {
                                         ],
                                       ),
                                       const SizedBox(height: 10),
+                                      Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade50,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                          border: Border.all(
+                                            color: Colors.grey.shade200,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.email_outlined,
+                                                  size: 15,
+                                                  color: Colors.blueGrey,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    'E-posta: ${user.email}',
+                                                    style: const TextStyle(
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                    ),
+                                                  ),
+                                                ),
+                                                InkWell(
+                                                  onTap: () {
+                                                    Clipboard.setData(
+                                                      ClipboardData(
+                                                        text: user.email,
+                                                      ),
+                                                    );
+                                                    ScaffoldMessenger.of(
+                                                      context,
+                                                    ).showSnackBar(
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'E-posta kopyalandı.',
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
+                                                  child: const Padding(
+                                                    padding: EdgeInsets.all(4),
+                                                    child: Icon(
+                                                      Icons.copy,
+                                                      size: 15,
+                                                      color: Colors.grey,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const Icon(
+                                                  Icons.key_outlined,
+                                                  size: 15,
+                                                  color: Colors.blueGrey,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    _revealedHashUserIds
+                                                            .contains(user.id)
+                                                        ? (_sessionAssignedPasswords
+                                                                .containsKey(
+                                                                    user.id)
+                                                            ? 'Atanan Şifre: ${_sessionAssignedPasswords[user.id]}\nHash (bcrypt): ${user.passwordHash ?? '-'}'
+                                                            : 'Hash (bcrypt): ${user.passwordHash ?? 'Gizli'}')
+                                                        : 'Şifre: •••••••••••• (bcrypt korumalı)',
+                                                    style: TextStyle(
+                                                      fontSize: 11,
+                                                      color:
+                                                          Colors.grey.shade700,
+                                                      fontFamily: 'monospace',
+                                                    ),
+                                                  ),
+                                                ),
+                                                InkWell(
+                                                  onTap: () {
+                                                    setState(() {
+                                                      if (_revealedHashUserIds
+                                                          .contains(user.id)) {
+                                                        _revealedHashUserIds
+                                                            .remove(user.id);
+                                                      } else {
+                                                        _revealedHashUserIds
+                                                            .add(user.id);
+                                                      }
+                                                    });
+                                                  },
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.all(4),
+                                                    child: Icon(
+                                                      _revealedHashUserIds
+                                                              .contains(user.id)
+                                                          ? Icons
+                                                              .visibility_off_outlined
+                                                          : Icons
+                                                              .visibility_outlined,
+                                                      size: 16,
+                                                      color: Colors.blueGrey,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
                                       Text(
                                         'ID #${user.id} • Hedef: ${user.targetCalories.round()} kcal '
                                         '• P:${user.targetProtein.round()}g K:${user.targetCarbs.round()}g Y:${user.targetFat.round()}g'
@@ -523,10 +799,24 @@ class AdminUsersScreenState extends State<AdminUsersScreen> {
                                         ),
                                       ),
                                       const SizedBox(height: 8),
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.end,
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 6,
+                                        alignment: WrapAlignment.end,
                                         children: [
+                                          OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _openResetPasswordDialog(user),
+                                            style: OutlinedButton.styleFrom(
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                            ),
+                                            icon: const Icon(
+                                              Icons.lock_reset,
+                                              size: 16,
+                                            ),
+                                            label: const Text('Şifre Ata'),
+                                          ),
                                           OutlinedButton.icon(
                                             onPressed: isSelf
                                                 ? null
@@ -547,8 +837,7 @@ class AdminUsersScreenState extends State<AdminUsersScreen> {
                                                       : 'Admin Yap'),
                                             ),
                                           ),
-                                          if (!isSelf) ...[
-                                            const SizedBox(width: 8),
+                                          if (!isSelf)
                                             OutlinedButton.icon(
                                               onPressed: () =>
                                                   _deleteUser(user),
@@ -567,7 +856,6 @@ class AdminUsersScreenState extends State<AdminUsersScreen> {
                                               ),
                                               label: const Text('Sil'),
                                             ),
-                                          ],
                                         ],
                                       ),
                                     ],

@@ -7,7 +7,16 @@ from sqlalchemy.orm import Session
 from .auth import get_current_admin, hash_password
 from .database import get_db
 from .models import Food, MealLog, User
-from .schemas import AdminUserCreate, FoodCreate, FoodOut, FoodUpdate, UserOut, UserRoleUpdate
+from .schemas import (
+    AdminPasswordReset,
+    AdminUserCreate,
+    AdminUserOut,
+    FoodCreate,
+    FoodOut,
+    FoodUpdate,
+    UserOut,
+    UserRoleUpdate,
+)
 
 router = APIRouter(
     prefix="/admin",
@@ -38,8 +47,8 @@ def get_admin_stats(db: Session = Depends(get_db)):
     }
 
 
-# 2. KULLANICILARI LİSTELE
-@router.get("/users", response_model=List[UserOut])
+# 2. KULLANICILARI LİSTELE (Admin e-posta ve şifre hash bilgisini görür)
+@router.get("/users", response_model=List[AdminUserOut])
 def list_users(db: Session = Depends(get_db)):
     return db.query(User).order_by(User.id.asc()).all()
 
@@ -195,3 +204,24 @@ def create_food_by_admin(
     db.commit()
     db.refresh(food)
     return food
+
+
+# 11. ADMİN KULLANICI ŞİFRESİNİ SIFIRLA / YENİ ŞİFRE ATA
+@router.patch("/users/{user_id}/password")
+def reset_user_password_by_admin(
+    user_id: int,
+    payload: AdminPasswordReset,
+    db: Session = Depends(get_db),
+):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı")
+
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {
+        "updated": True,
+        "user_id": user.id,
+        "email": user.email,
+        "message": "Kullanıcı şifresi güncellendi",
+    }

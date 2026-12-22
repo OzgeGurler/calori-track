@@ -101,3 +101,16 @@ class AdminUserCreate(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=6, max_length=72)
     role: Literal["user", "admin"] = "user"
+
+
+class AdminUserOut(UserOut):
+    password_hash: str
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=72)
+    new_password: str = Field(..., min_length=6, max_length=72)
+
+
+class AdminPasswordReset(BaseModel):
+    new_password: str = Field(..., min_length=6, max_length=72)

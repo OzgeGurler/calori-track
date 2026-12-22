@@ -5,4 +5,5 @@ class AppRoutes {
   static const String userHome = '/user';
   static const String adminHome = '/admin';
   static const String foodSearch = '/food-search';
+  static const String notifications = '/notifications';
 }

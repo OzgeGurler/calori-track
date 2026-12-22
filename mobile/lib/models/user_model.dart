@@ -14,6 +14,7 @@ class UserModel {
   final double targetProtein;
   final double targetCarbs;
   final double targetFat;
+  final String? passwordHash;
 
   const UserModel({
     required this.id,
@@ -31,6 +32,7 @@ class UserModel {
     required this.targetProtein,
     required this.targetCarbs,
     required this.targetFat,
+    this.passwordHash,
   });
 
   bool get isAdmin => role == 'admin';
@@ -52,6 +54,7 @@ class UserModel {
       targetProtein: (json['target_protein'] as num?)?.toDouble() ?? 120,
       targetCarbs: (json['target_carbs'] as num?)?.toDouble() ?? 220,
       targetFat: (json['target_fat'] as num?)?.toDouble() ?? 65,
+      passwordHash: json['password_hash'] as String?,
     );
   }
 
