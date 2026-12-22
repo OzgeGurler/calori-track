@@ -166,6 +166,22 @@ class ApiService {
     return UserModel.fromJson(data as Map<String, dynamic>);
   }
 
+  Future<void> changeMyPassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _send(
+      () => _client.put(
+        _uri('/auth/change-password'),
+        headers: _headers(),
+        body: jsonEncode({
+          'current_password': currentPassword,
+          'new_password': newPassword,
+        }),
+      ),
+    );
+  }
+
   // --- KULLANICI PROFİL VE GÜNLÜK ÖZET ---
 
   Future<ProfileUpdateResult> updateProfile(ProfileUpdatePayload payload) async {
@@ -398,6 +414,19 @@ class ApiService {
       ),
     );
     return FoodModel.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<void> resetUserPasswordByAdmin({
+    required int userId,
+    required String newPassword,
+  }) async {
+    await _send(
+      () => _client.patch(
+        _uri('/admin/users/$userId/password'),
+        headers: _headers(),
+        body: jsonEncode({'new_password': newPassword}),
+      ),
+    );
   }
 
   String _formatDate(DateTime date) {

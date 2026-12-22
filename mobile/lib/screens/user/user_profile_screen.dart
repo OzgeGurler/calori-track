@@ -4,6 +4,7 @@ import '../../models/user_model.dart';
 import '../../navigation/app_routes.dart';
 import '../../services/api_exception.dart';
 import '../../state/auth_controller.dart';
+import '../../widgets/change_password_dialog.dart';
 
 class UserProfileScreen extends StatefulWidget {
   final AuthController authController;
@@ -459,6 +460,45 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       ],
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Hesap Güvenliği ve Bildirimler
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(
+                        Icons.notifications_active_outlined,
+                        color: Colors.green,
+                      ),
+                      title: const Text('Bildirimler & Öğün Hatırlatıcıları'),
+                      subtitle: const Text(
+                        'Öğün saatleri, su hatırlatıcısı ve test bildirimi',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.pushNamed(context, AppRoutes.notifications);
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.lock_reset_outlined,
+                        color: Colors.blueGrey,
+                      ),
+                      title: const Text('Şifremi Değiştir'),
+                      subtitle: const Text(
+                        'Mevcut şifreni doğrulayarak yeni şifre belirle',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showChangePasswordDialog(
+                        context,
+                        authController: widget.authController,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),

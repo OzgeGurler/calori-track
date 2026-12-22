@@ -15,6 +15,7 @@ from .schemas import (
     FoodCreate,
     FoodOut,
     MealLogCreate,
+    PasswordChange,
     ProfileUpdate,
     TokenResponse,
     UserOut,
@@ -81,6 +82,28 @@ def login(
 @app.get("/auth/me", response_model=UserOut, tags=["Auth"])
 def get_me(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+@app.put("/auth/change-password", tags=["Auth"])
+def change_my_password(
+    payload: PasswordChange,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Mevcut şifreniz hatalı",
+        )
+    if payload.current_password == payload.new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Yeni şifre mevcut şifreden farklı olmalıdır",
+        )
+
+    current_user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    return {"updated": True, "message": "Şifreniz başarıyla güncellendi"}
 
 
 # --- PROFİL VE GÜNLÜK ÖZET ---

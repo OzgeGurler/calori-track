@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../navigation/app_routes.dart';
 import '../screens/user/food_search_screen.dart';
 import '../screens/user/user_dashboard_screen.dart';
 import '../screens/user/user_profile_screen.dart';
@@ -62,6 +63,13 @@ class _UserShellState extends State<UserShell> {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Bildirimler & Hatırlatıcılar',
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () {
+              Navigator.pushNamed(context, AppRoutes.notifications);
+            },
+          ),
           if (_selectedIndex == 0 || _selectedIndex == 2)
             IconButton(
               tooltip: 'Yenile',
