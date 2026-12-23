@@ -388,13 +388,16 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                   calories: calcCalories,
                                 );
                                 if (sheetContext.mounted) {
+                                  FocusScope.of(sheetContext).unfocus();
                                   Navigator.pop(sheetContext, true);
                                 }
                               } on ApiException catch (e) {
-                                setSheetState(() {
-                                  sheetError = e.message;
-                                  submitting = false;
-                                });
+                                if (sheetContext.mounted) {
+                                  setSheetState(() {
+                                    sheetError = e.message;
+                                    submitting = false;
+                                  });
+                                }
                               }
                             },
                       icon: submitting
@@ -418,16 +421,22 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       },
     );
 
-    gramsController.dispose();
-    portionsController.dispose();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      gramsController.dispose();
+      portionsController.dispose();
+    });
 
     if (added == true && mounted) {
+      widget.onMealAdded?.call();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${food.name} ($selectedMealType) eklendi.')),
       );
-      widget.onMealAdded?.call();
-      if (!widget.embedded) {
-        Navigator.pop(context, true);
+      if (!widget.embedded && Navigator.canPop(context)) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && Navigator.canPop(context)) {
+            Navigator.pop(context, true);
+          }
+        });
       }
     }
   }

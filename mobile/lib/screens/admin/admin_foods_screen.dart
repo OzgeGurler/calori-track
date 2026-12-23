@@ -198,7 +198,12 @@ class AdminFoodsScreenState extends State<AdminFoodsScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                  onPressed: saving
+                      ? null
+                      : () {
+                          FocusScope.of(dialogContext).unfocus();
+                          Navigator.pop(dialogContext);
+                        },
                   child: const Text('İptal'),
                 ),
                 FilledButton(
@@ -259,13 +264,16 @@ class AdminFoodsScreenState extends State<AdminFoodsScreen> {
                               ),
                             );
                             if (dialogContext.mounted) {
+                              FocusScope.of(dialogContext).unfocus();
                               Navigator.pop(dialogContext, true);
                             }
                           } on ApiException catch (e) {
-                            setDialogState(() {
-                              dialogError = e.message;
-                              saving = false;
-                            });
+                            if (dialogContext.mounted) {
+                              setDialogState(() {
+                                dialogError = e.message;
+                                saving = false;
+                              });
+                            }
                           }
                         },
                   child: saving
@@ -286,15 +294,17 @@ class AdminFoodsScreenState extends State<AdminFoodsScreen> {
       },
     );
 
-    nameCtrl.dispose();
-    brandCtrl.dispose();
-    servingGramsCtrl.dispose();
-    servingLabelCtrl.dispose();
-    caloriesCtrl.dispose();
-    proteinCtrl.dispose();
-    carbsCtrl.dispose();
-    fatCtrl.dispose();
-    imageUrlCtrl.dispose();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      nameCtrl.dispose();
+      brandCtrl.dispose();
+      servingGramsCtrl.dispose();
+      servingLabelCtrl.dispose();
+      caloriesCtrl.dispose();
+      proteinCtrl.dispose();
+      carbsCtrl.dispose();
+      fatCtrl.dispose();
+      imageUrlCtrl.dispose();
+    });
 
     if (created == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -544,7 +554,12 @@ class AdminFoodsScreenState extends State<AdminFoodsScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                  onPressed: saving
+                      ? null
+                      : () {
+                          FocusScope.of(dialogContext).unfocus();
+                          Navigator.pop(dialogContext);
+                        },
                   child: const Text('İptal'),
                 ),
                 FilledButton(
@@ -607,13 +622,16 @@ class AdminFoodsScreenState extends State<AdminFoodsScreen> {
                               ),
                             );
                             if (dialogContext.mounted) {
+                              FocusScope.of(dialogContext).unfocus();
                               Navigator.pop(dialogContext, true);
                             }
                           } on ApiException catch (e) {
-                            setDialogState(() {
-                              dialogError = e.message;
-                              saving = false;
-                            });
+                            if (dialogContext.mounted) {
+                              setDialogState(() {
+                                dialogError = e.message;
+                                saving = false;
+                              });
+                            }
                           }
                         },
                   child: saving
@@ -634,15 +652,17 @@ class AdminFoodsScreenState extends State<AdminFoodsScreen> {
       },
     );
 
-    nameCtrl.dispose();
-    brandCtrl.dispose();
-    servingGramsCtrl.dispose();
-    servingLabelCtrl.dispose();
-    caloriesCtrl.dispose();
-    proteinCtrl.dispose();
-    carbsCtrl.dispose();
-    fatCtrl.dispose();
-    imageUrlCtrl.dispose();
+    Future.delayed(const Duration(milliseconds: 300), () {
+      nameCtrl.dispose();
+      brandCtrl.dispose();
+      servingGramsCtrl.dispose();
+      servingLabelCtrl.dispose();
+      caloriesCtrl.dispose();
+      proteinCtrl.dispose();
+      carbsCtrl.dispose();
+      fatCtrl.dispose();
+      imageUrlCtrl.dispose();
+    });
 
     if (updated == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
